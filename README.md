@@ -20,6 +20,7 @@ FeedSift là extension Chrome (Manifest V3) lọc feed ngay khi bạn lướt Fa
 | Trang chưa theo dõi (nút "Theo dõi" ở đầu bài) | ✓ | |
 | Gợi ý nhóm (khối "Gợi ý nhóm" và bài từ nhóm chưa tham gia) | ✓ | |
 | Bài hỏi Grok (tweet gọi `@grok` và câu trả lời của chính Grok) | | ✓ |
+| "Xem thêm" giả (tweet tự gõ "…Xem thêm", "Show more", "View more" để giả nút mở rộng của X) | | ✓ |
 | Chấm điểm bằng LLM (tùy chọn) | ✓ dùng chung | ✓ dùng chung |
 
 Các quy tắc chạy ngay khi bài xuất hiện, không cần LLM và không tốn token. Mỗi quy tắc bật tắt riêng và có hiệu lực ngay, không cần tải lại trang.

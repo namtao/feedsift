@@ -320,7 +320,7 @@ $('job-cancel').addEventListener('click', () => api('job/cancel', {}));
 
 const FIELDS = ['llmUrl', 'llmKey', 'llmModel', 'interests', 'filterModel', 'scoreEnabled', 'hideBelow', 'showBadges', 'holdUntilScored',
                 'fbEnabled', 'fbHideAds', 'fbHideVideos', 'fbHideFriendSuggestions', 'fbHideSuggested', 'fbHideNotFollowed', 'fbHideGroupSuggestions',
-                'xEnabled', 'xHideAds', 'xHideVideos', 'xHideGrok', 'remoteOpsUrl'];
+                'xEnabled', 'xHideAds', 'xHideVideos', 'xHideGrok', 'xHideFakeMore', 'remoteOpsUrl'];
 // Hosts the manifest already grants; any other LLM or config host is asked for when saving.
 const GRANTED = /(^|\.)facebook\.com$|^gist\.githubusercontent\.com$/;
 const FROM = { learned: 'Tự học', remote: 'Từ xa', bundled: 'Kèm extension' };

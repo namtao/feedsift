@@ -16,9 +16,14 @@
   // where an organic post shows its timestamp.
   const SPONSORED = /^[ \t]*⁠[ \t]*$|^\s*(sponsored|được tài trợ)\s*$/im;
 
-  // X marks an ad with a small "Ad" label; a tweet asking Grok contains an @grok mention.
+  // X marks an ad with a small "Ad" label; a tweet asking Grok contains an @grok mention. X's
+  // placementTracking wrapper is not an ad sign: it also wraps the player of every organic video.
   const X_AD = /^\s*(ad|promoted|quảng cáo|được quảng bá|được tài trợ)\s*$/im;
   const GROK_MENTION = /(^|[\s(])@grok\b/i;
+  // Bait tweets type "…Xem thêm" / "Show more" into the text itself so it looks like X's own expand
+  // button; a click opens the tweet or its link instead. X's real button sits outside tweetText, and
+  // tweetText only links URLs, mentions and hashtags, so the phrase written there is never the real one.
+  const FAKE_MORE = /(^|\n|\.{2,}|…)[ \t]*(xem thêm|hiển thị thêm|đọc thêm|xem tiếp|xem chi tiết|show more|view more|see more|read more)[ \t]*(\.{2,}|…)?[ \t]*$/im;
 
   // Labels Facebook puts on posts it pushes at the person, and on the follow button of a page they do not follow.
   const SUGGESTED = /^\s*(gợi ý cho bạn|suggested for you)\s*$/im;
@@ -78,9 +83,40 @@
     });
   }
 
+  // Some Facebook layouts mark neither the feed (role="feed") nor its posts (aria-posinset). The feed is
+  // then found by shape: the element in the main column with the most tall, text-filled children,
+  // each child being a post. Searching walks the whole column, so the result is kept while it stays on
+  // the page and a failed search is not retried more than once a second.
+  const FEED_MIN_POSTS = 3;
+  const FEED_POST_PX = 200;
+  const FEED_RETRY_MS = 1000;
+  let feedBox = null;
+  let feedSearched = 0;
+  function findFeedBox() {
+    if (feedBox?.isConnected) return feedBox;
+    feedBox = null;
+    if (Date.now() - feedSearched < FEED_RETRY_MS) return null;
+    feedSearched = Date.now();
+    const main = document.querySelector('[role="main"]');
+    if (!main) return null;
+    let best = 0;
+    for (const el of main.querySelectorAll('div')) {
+      if (el.childElementCount < FEED_MIN_POSTS) continue;
+      let n = 0;
+      for (const c of el.children) if (c.offsetHeight > FEED_POST_PX && c.textContent.length > 50) n++;
+      if (n >= FEED_MIN_POSTS && n > best) { best = n; feedBox = el; }
+    }
+    return feedBox;
+  }
+  const describe = (el) => (el ? `<${el.tagName.toLowerCase()}${[...el.attributes].filter((a) => a.name !== 'class' && a.name !== 'style').map((a) => ` ${a.name}="${a.value.slice(0, 30)}"`).join('')}> ${el.childElementCount} con` : 'không thấy');
+
   const FACEBOOK = {
     active: () => !/^\/(watch|reel|reels|videos|marketplace|messages|stories|gaming|events|photo|photos|settings|notifications|bookmarks|ads)(\/|$)/.test(location.pathname),
-    posts: () => outermost('[role="feed"] > div, [aria-posinset], [role="article"]').flatMap(expand),
+    posts: () => {
+      if (document.querySelector('[role="feed"], [aria-posinset]')) return outermost('[role="feed"] > div, [aria-posinset], [role="article"]').flatMap(expand);
+      const box = findFeedBox();
+      return box ? [...box.children] : outermost('[role="article"]');
+    },
     isAd: (el, text) => SPONSORED.test(text),
     isVideo: (el) => !!el.querySelector('video, a[href*="/reel/"], a[href*="/reels/"], a[href*="/videos/"], a[href*="/watch/?v="], a[href*="/watch?v="]'),
     isSuggested: (el, text) => SUGGESTED.test(text),
@@ -98,9 +134,10 @@
     box: (el) => el.closest('[data-testid="cellInnerDiv"]') || el,
     // The list may reuse a cell's element for another tweet; the permalink tells.
     sig: (el) => el.querySelector('a[href*="/status/"]')?.getAttribute('href') || '',
-    isAd: (el, text) => !!el.querySelector('[data-testid="placementTracking"]') || X_AD.test(text),
+    isAd: (el, text) => X_AD.test(text),
     isVideo: (el) => !!el.querySelector('[data-testid="videoPlayer"], video'),
     isGrok: (el, text) => GROK_MENTION.test(text) || !!el.querySelector('[data-testid="User-Name"] a[href="/grok"]'),
+    isFakeMore: (el) => [...el.querySelectorAll('[data-testid="tweetText"]')].some((t) => FAKE_MORE.test(t.innerText)),
   };
   const SITES = { 'www.facebook.com': FACEBOOK, 'x.com': X, 'twitter.com': X };
   const site = SITES[location.hostname];
@@ -160,6 +197,7 @@
     if (cfg.hideAds && (found('ad', 'ad') || r?.is_ad)) return 'ad';
     if (cfg.hideVideos && found('video', 'video')) return 'video';
     if (cfg.hideGrok && found('grok', 'grok')) return 'grok';
+    if (cfg.hideFakeMore && found('fakeMore', 'fakeMore')) return 'fakeMore';
     if (cfg.hideFriendSuggestions && found('friends', 'friendSuggestion')) return 'friends';
     if (cfg.hideSuggested && (found('suggested', 'suggested') || r?.is_suggested)) return 'suggested';
     if (cfg.hideNotFollowed && found('notFollowed', 'notFollowed')) return 'notFollowed';
@@ -167,14 +205,16 @@
     return null;
   }
 
-  const FLAG_OF = { ad: 'ad', video: 'video', grok: 'grok', friends: 'friendSuggestion', suggested: 'suggested', notFollowed: 'notFollowed', groupSuggestion: 'groupSuggestion' };
+  const FLAG_OF = { ad: 'ad', video: 'video', grok: 'grok', fakeMore: 'fakeMore', friends: 'friendSuggestion', suggested: 'suggested', notFollowed: 'notFollowed', groupSuggestion: 'groupSuggestion' };
+  const SWITCH_OF = { ad: 'hideAds', video: 'hideVideos', grok: 'hideGrok', fakeMore: 'hideFakeMore', friends: 'hideFriendSuggestions', suggested: 'hideSuggested', notFollowed: 'hideNotFollowed', groupSuggestion: 'hideGroupSuggestions' };
 
-  // Updates `suspect` from the flags found so far; true when it changed.
+  // Updates `suspect` from the flags found so far; true when it changed. A rule that is switched off
+  // hides nothing, so it is not judged.
   function checkSuspect() {
     const all = [...states.values()];
     let changed = false;
     for (const [kind, flag] of Object.entries(FLAG_OF)) {
-      const bad = all.length >= SUSPECT_MIN_POSTS && all.filter((s) => s[flag]).length / all.length > SUSPECT_SHARE;
+      const bad = !!cfg[SWITCH_OF[kind]] && all.length >= SUSPECT_MIN_POSTS && all.filter((s) => s[flag]).length / all.length > SUSPECT_SHARE;
       if (bad === suspect.has(kind)) continue;
       if (bad) suspect.add(kind); else suspect.delete(kind);
       changed = true;
@@ -195,7 +235,7 @@
   }
 
   const HIDDEN_BY = {
-    ad: 'quảng cáo', video: 'video/reel', grok: 'bài hỏi Grok', friends: 'gợi ý kết bạn', suggested: 'bài gợi ý',
+    ad: 'quảng cáo', video: 'video/reel', grok: 'bài hỏi Grok', fakeMore: 'bài có “Xem thêm” giả', friends: 'gợi ý kết bạn', suggested: 'bài gợi ý',
     notFollowed: 'bài từ trang chưa theo dõi', groupSuggestion: 'gợi ý nhóm', lowScore: 'bài điểm thấp', pending: 'bài đang chấm điểm',
   };
 
@@ -234,12 +274,16 @@
   // post's flags, the start of its text, and the buttons in its header. Copied to the clipboard.
   async function copyReport() {
     const lines = [`FeedSift ${location.hostname}${location.pathname} · ${states.size} bài · cfg ${JSON.stringify(cfg)}`];
+    // How many nodes each post selector finds, for when no post is found at all.
+    const probes = ['[role="feed"]', '[role="feed"] > div', '[aria-posinset]', '[role="article"]', '[data-pagelet^="FeedUnit"]', '[role="main"]', 'article[data-testid="tweet"]'];
+    lines.push(`selector: ${probes.map((s) => `${s}=${document.querySelectorAll(s).length}`).join(' ')}${site === FACEBOOK ? ` · khung feed: ${describe(feedBox)}` : ''}${lastError ? ` · lỗi: ${lastError}` : ''}`);
     let n = 0;
     for (const st of states.values()) {
       if (n++ >= 15) break;
       const flags = Object.keys(FLAG_OF).filter((k) => st[FLAG_OF[k]]).join(',') || '-';
       const head = st.text.slice(0, 100).replace(/\n/g, ' ⏎ ');
-      lines.push(`#${n} ẩn=${st.hidden || '-'} cờ=${flags} nút=[${headerButtons(st.el).join(' | ')}] chữ="${head}"`);
+      const ids = [...new Set([...st.el.querySelectorAll('[data-testid]')].map((e) => e.dataset.testid))].slice(0, 15);
+      lines.push(`#${n} ẩn=${st.hidden || '-'} cờ=${flags} nút=[${headerButtons(st.el).join(' | ')}]${ids.length ? ` testid=[${ids.join(',')}]` : ''} chữ="${head}"`);
     }
     try {
       await navigator.clipboard.writeText(lines.join('\n'));
@@ -306,9 +350,20 @@
 
   // --- Walking the page ---------------------------------------------------------------------------
 
+  // An error thrown on a timer would vanish and leave the pill frozen; it is shown on the pill instead.
   function scan() {
     scanTimer = null;
     if (dead || !cfg) return;
+    try {
+      if (lastError.startsWith('Lỗi khi quét')) lastError = '';
+      walk();
+    } catch (err) {
+      lastError = `Lỗi khi quét trang: ${err.message}`;
+      updatePill();
+    }
+  }
+
+  function walk() {
     for (const [el, st] of states) {
       if (el.isConnected) continue;
       byId.delete(st.id);
@@ -331,7 +386,7 @@
         if (!st) {
           st = {
             el, box: site.box?.(el) || el, sig: site.sig?.(el) || '', id: ++seq, text: text.slice(0, MAX_TEXT), seen: Date.now(),
-            ad: false, video: false, grok: false, suggested: false,
+            ad: false, video: false, grok: false, fakeMore: false, suggested: false,
             friendSuggestion: false, notFollowed: false, groupSuggestion: false, result: null, status: 'idle', hidden: null,
           };
           states.set(el, st);
@@ -346,6 +401,7 @@
           ad: st.ad || site.isAd(el, st.text),
           video: st.video || site.isVideo(el),
           grok: st.grok || !!site.isGrok?.(el, st.text),
+          fakeMore: st.fakeMore || !!site.isFakeMore?.(el),
           suggested: st.suggested || !!site.isSuggested?.(el, st.text),
           friendSuggestion: st.friendSuggestion || !!site.isFriendSuggestion?.(el, st.text),
           notFollowed: st.notFollowed || !!site.isNotFollowed?.(el, st.text),

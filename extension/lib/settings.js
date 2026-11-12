@@ -22,6 +22,7 @@ export const DEFAULTS = {
   xHideAds: true,
   xHideVideos: false,
   xHideGrok: true, // posts asking @grok and Grok's own replies
+  xHideFakeMore: true, // tweets with a typed "Xem thêm"/"Show more" posing as X's expand button
   remoteOpsUrl: 'https://gist.githubusercontent.com/namtao/e88f19c9790479f84d21da4392c896bd/raw/ops.json',
 };
 

@@ -186,7 +186,7 @@ async function filterSettings(platform) {
       hideAds: on('Ads'), hideVideos: on('Videos'),
       hideFriendSuggestions: p === 'fb' && on('FriendSuggestions'), hideSuggested: p === 'fb' && on('Suggested'),
       hideNotFollowed: p === 'fb' && on('NotFollowed'), hideGroupSuggestions: p === 'fb' && on('GroupSuggestions'),
-      hideGrok: p === 'x' && on('Grok'),
+      hideGrok: p === 'x' && on('Grok'), hideFakeMore: p === 'x' && on('FakeMore'),
     },
   };
 }
