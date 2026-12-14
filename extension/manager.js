@@ -392,7 +392,7 @@ function renderOps(st) {
 }
 
 // OpenAI-compatible servers list their models at <base>/models; a bare host such as
-// http://localhost:20128 usually serves them under /v1, so that is tried first.
+// http://localhost:11434 usually serves them under /v1, so that is tried first.
 const llmBases = (raw) => {
   const u = raw.trim().replace(/\/+$/, '');
   return /\/v1$/.test(u) ? [u] : [`${u}/v1`, u];

@@ -54,7 +54,7 @@ Mỗi trang có tiêu đề kèm dòng "Chỉ áp dụng khi lướt facebook.co
 
 Tắt ô "Chấm điểm và ẩn bài điểm thấp" thì không có lượt gọi LLM nào và không cần cấu hình gì thêm. Khi bật:
 
-- Điền Base URL và model của bất kỳ API nào tương thích OpenAI (OmniRoute tại `http://localhost:20128`, OpenAI, OpenRouter, Ollama…); API key để trống được nếu router không yêu cầu. Nhập URL rồi bấm "Tải model": extension đọc `<URL>/v1/models` (hoặc `<URL>/models`) và gợi ý tên model khi gõ. Lần đầu dùng một địa chỉ mới, trình duyệt sẽ hỏi quyền truy cập địa chỉ đó.
+- Điền Base URL và model của bất kỳ API nào tương thích OpenAI (Ollama tại `http://localhost:11434`, OpenAI, OpenRouter…); API key để trống được nếu router không yêu cầu. Nhập URL rồi bấm "Tải model": extension đọc `<URL>/v1/models` (hoặc `<URL>/models`) và gợi ý tên model khi gõ. Lần đầu dùng một địa chỉ mới, trình duyệt sẽ hỏi quyền truy cập địa chỉ đó.
 - Điền ô Sở thích, cả điều bạn muốn đọc lẫn không muốn đọc. Càng cụ thể thì điểm càng sát: "AI: model mới, tool mã nguồn mở, kỹ thuật RAG/agent" tốt hơn chỉ ghi "AI".
 - Mỗi bài còn lại sau các quy tắc được chấm 0–10; điểm hiện ở góc bài, bài dưới ngưỡng (mặc định 4) bị ẩn. Mặc định bài hiện ngay và chỉ ẩn khi có điểm; bật "Ẩn bài cho tới khi chấm xong" nếu muốn ngược lại.
 - **Điểm được lưu đệm** theo nội dung bài và Sở thích, nên cuộn lại hay tải lại trang không gọi LLM lần nữa; sửa Sở thích thì chấm lại từ đầu.
